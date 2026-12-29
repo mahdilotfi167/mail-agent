@@ -29,4 +29,4 @@ macOS builds use an ad-hoc signature by default. Windows installers are unsigned
 - **Apple Developer ID plus notarization:** `APPLE_CERTIFICATE` (base64 `.p12`), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific), and `APPLE_TEAM_ID`.
 - **Windows code signing:** `WINDOWS_CERTIFICATE` (base64 `.pfx`) and `WINDOWS_CERTIFICATE_PASSWORD`.
 
-Certificate-backed paths need verification when credentials are added. There is no auto-updater. Release downloads require repository access while the repository is private.
+Certificate-backed paths need verification when credentials are added. There is no auto-updater.

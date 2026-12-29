@@ -85,4 +85,4 @@ The [React UI](apps/desktop/ui/) calls the [Tauri host](apps/desktop/src-tauri/)
 
 ## Licence
 
-No licence has been chosen yet.
+Mail Agent is licensed under the [Apache License 2.0](LICENSE). Bundled fonts retain their own licences.
