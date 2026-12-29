@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Exchange panel</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b1f24; --muted: #5d6673; --line: #d7dce2; --brand: #2f6fed; --brand-text: #fff; --bad: #b42318; --ok: #067647; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14171c; --card: #1c2027; --text: #e8ebef; --muted: #9aa4b2; --line: #333a45; --brand: #6c9bff; --brand-text: #0b1220; --bad: #ff8a80; --ok: #6ee7a8; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+  h1 { grid-column: 1 / -1; font-size: 18px; margin: 0; }
+  h1 small { font-weight: 400; color: var(--muted); margin-inline-start: 8px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: grid; gap: 3px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+  input, select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
+  textarea { min-height: 120px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .checks { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: 13px; }
+  .checks input { width: auto; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+  button.primary { background: var(--brand); color: var(--brand-text); border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .quick button { padding: 4px 10px; font-size: 12px; }
+  #status { min-height: 20px; font-size: 13px; margin-top: 8px; }
+  #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: start; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.n { text-align: end; font-variant-numeric: tabular-nums; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 13px; }
+  li b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li span { color: var(--muted); font-size: 12px; }
+  li button { padding: 2px 8px; font-size: 12px; margin-top: 4px; }
+  .empty { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mock Exchange panel <small id="owner"></small></h1>
+
+  <section aria-labelledby="send-title">
+    <h2 id="send-title">Send an email to the mailbox</h2>
+    <div class="quick" role="group" aria-label="Fill with an example">
+      <button type="button" data-example="question">A question that needs a reply</button>
+      <button type="button" data-example="newsletter">A newsletter</button>
+      <button type="button" data-example="persian">A Persian email</button>
+      <button type="button" data-example="long">A long thread message</button>
+    </div>
+    <form id="send" autocomplete="off">
+      <div class="row">
+        <label>From name <input id="fromName" value="Sara Ahmadi"></label>
+        <label>From address <input id="fromAddress" type="email" value="sara@example.test" required></label>
+      </div>
+      <div class="row">
+        <label>To <input id="toAddress" type="email" placeholder="the mailbox owner"></label>
+        <label>Folder
+          <select id="folder"></select>
+        </label>
+      </div>
+      <label>Subject <input id="subject" required></label>
+      <label>Body <textarea id="body" dir="auto"></textarea></label>
+      <label id="replyBox">Reply to a delivered message (same conversation)
+        <select id="inReplyTo"><option value="">— start a new conversation —</option></select>
+      </label>
+      <div class="checks">
+        <label><input type="checkbox" id="unread" checked> Unread</label>
+        <label><input type="checkbox" id="html"> Body is HTML</label>
+      </div>
+      <div class="buttons">
+        <button class="primary" type="submit" id="submit">Deliver</button>
+        <button type="button" id="invite">Send a meeting invitation</button>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="state-title">
+    <h2 id="state-title">Mailbox</h2>
+    <table aria-label="Folders">
+      <thead><tr><th>Folder</th><th class="n">Messages</th><th class="n">Unread</th></tr></thead>
+      <tbody id="folders"></tbody>
+    </table>
+    <h2 style="margin-top:16px">Delivered here</h2>
+    <ul id="delivered"><li class="empty">Nothing yet.</li></ul>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const examples = {
+  question: { fromName: 'Sara Ahmadi', fromAddress: 'sara@example.test', subject: 'Can you confirm the Q4 numbers?', body: 'Hi,\n\nCan you confirm the Q4 headcount line before Thursday? I need an answer to finish the review.\n\nThanks,\nSara' },
+  newsletter: { fromName: 'Weekly Digest', fromAddress: 'digest@news.example.test', subject: 'Your weekly digest', body: 'Top stories this week.\n\nTo stop receiving this newsletter, unsubscribe at any time.' },
+  persian: { fromName: 'سارا احمدی', fromAddress: 'sara@example.test', subject: 'جلسه فردا', body: 'سلام،\n\nلطفاً تا پایان روز زمان مناسب برای جلسه فردا را اعلام کنید.\n\nبا تشکر' },
+  long: { fromName: 'Alex Example', fromAddress: 'alex@example.test', subject: 'Re: Sample catalog review', body: Array.from({ length: 12 }, (_, i) => `Sample item ${i + 1}: add a short description and confirm the display order for the next demo.`).join('\n\n') },
+};
+function fill(name) {
+  const e = examples[name];
+  for (const key of Object.keys(e)) $(key).value = e[key];
+}
+document.querySelectorAll('[data-example]').forEach((b) => b.addEventListener('click', () => fill(b.dataset.example)));
+
+function say(text, kind) { const s = $('status'); s.textContent = text; s.className = kind || ''; }
+
+async function post(path, data) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')');
+  return j;
+}
+
+$('send').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('submit').disabled = true;
+  try {
+    const sent = await post('/panel/deliver', {
+      folder: $('folder').value || 'inbox',
+      fromName: $('fromName').value,
+      fromAddress: $('fromAddress').value,
+      toAddress: $('toAddress').value,
+      subject: $('subject').value,
+      body: $('body').value,
+      html: $('html').checked,
+      unread: $('unread').checked,
+      inReplyTo: $('inReplyTo').value,
+    });
+    say('Delivered (' + sent.id + '). The app picks it up on its next sync.', 'ok');
+    await refresh();
+  } catch (error) { say(error.message, 'bad'); }
+  $('submit').disabled = false;
+});
+
+$('invite').addEventListener('click', async () => {
+  try {
+    const sent = await post('/panel/meeting', { subject: $('subject').value || 'Planning meeting' });
+    say('Invitation delivered (' + sent.id + ').', 'ok');
+    await refresh();
+  } catch (error) { say(error.message, 'bad'); }
+});
+
+function text(tag, value, cls) { const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n; }
+
+async function refresh() {
+  const r = await fetch('/panel/state', { cache: 'no-store' });
+  if (!r.ok) return;
+  const s = await r.json();
+  $('owner').textContent = s.owner;
+  const select = $('folder'); const chosen = select.value || 'inbox';
+  select.replaceChildren(...s.folders.map((f) => { const o = text('option', f.name); o.value = f.id; return o; }));
+  select.value = s.folders.some((f) => f.id === chosen) ? chosen : 'inbox';
+  $('folders').replaceChildren(...s.folders.map((f) => { const tr = document.createElement('tr'); tr.append(text('td', f.name), text('td', String(f.total), 'n'), text('td', String(f.unread), 'n')); return tr; }));
+  const list = $('delivered');
+  const reply = $('inReplyTo'); const keep = reply.value;
+  reply.replaceChildren(Object.assign(text('option', '— start a new conversation —'), { value: '' }), ...s.delivered.map((d) => Object.assign(text('option', d.subject + ' — ' + d.from), { value: d.id })));
+  reply.value = s.delivered.some((d) => d.id === keep) ? keep : '';
+  if (!s.delivered.length) { list.replaceChildren(text('li', 'Nothing yet.', 'empty')); return; }
+  list.replaceChildren(...s.delivered.slice(0, 12).map((d) => {
+    const li = document.createElement('li');
+    li.append(text('b', d.subject), text('span', d.from + ' · ' + d.folder + ' · ' + d.at.replace('T', ' ').replace('Z', ' UTC')));
+    const b = text('button', 'Reply to this'); b.type = 'button';
+    b.addEventListener('click', () => { $('inReplyTo').value = d.id; $('subject').value = d.subject.startsWith('Re: ') ? d.subject : 'Re: ' + d.subject; $('subject').focus(); });
+    li.append(b);
+    return li;
+  }));
+}
+fill('question');
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

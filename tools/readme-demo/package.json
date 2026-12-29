@@ -1,0 +1,11 @@
+{
+  "name": "mail-agent-readme-demo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "scripts": { "render": "node render.mjs" },
+  "dependencies": {
+    "gsap": "3.14.2",
+    "hyperframes": "0.10.79"
+  }
+}

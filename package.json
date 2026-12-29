@@ -1,0 +1,24 @@
+{
+  "name": "mail-agent",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "apps/desktop/ui"
+  ],
+  "scripts": {
+    "dev": "npm run dev:ui --workspace apps/desktop/ui",
+    "build": "npm run build:ui --workspace apps/desktop/ui",
+    "typecheck": "npm run typecheck --workspace apps/desktop/ui",
+    "test": "npm run test --workspace apps/desktop/ui",
+    "test:e2e": "npm run test:e2e --workspace apps/desktop/ui",
+    "check": "npm run check --workspace apps/desktop/ui",
+    "dev:desktop": "npm --prefix apps/desktop run dev",
+    "build:desktop": "npm --prefix apps/desktop run build",
+    "version:bump": "node tools/bump-version.mjs",
+    "release:notes": "node tools/release-notes.mjs",
+    "demo:readme": "npm --prefix tools/readme-demo ci && npm --prefix tools/readme-demo run render"
+  }
+}

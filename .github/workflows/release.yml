@@ -1,0 +1,280 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Update master-latest or prepare a tagged release draft
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  NODE_VERSION: "24"
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.draft.outputs.id }}
+      version: ${{ steps.draft.outputs.version }}
+      tagged: ${{ steps.draft.outputs.tagged }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: draft
+        name: Stage assets in an unpublished release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+        run: |
+          set -euo pipefail
+          tag="candidate-$GITHUB_RUN_ID"
+          version=$(node apps/desktop/scripts/check-version.mjs)
+          title="Mail Agent $version preview"
+          tagged=false
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            node apps/desktop/scripts/check-version.mjs --tag "$GITHUB_REF_NAME"
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+            if [[ "$PUBLISH" == true ]]; then
+              tag="$GITHUB_REF_NAME"
+              title="Mail Agent $tag"
+              tagged=true
+            fi
+          elif [[ "$PUBLISH" == true && "$GITHUB_REF" != refs/heads/master ]]; then
+            echo '::error::Publishing requires master or a stable version tag.'
+            exit 1
+          fi
+          if [[ "$tagged" == true ]]; then
+            node tools/release-notes.mjs "$title" > release-notes.md
+          else
+            node tools/release-notes.mjs "$title" HEAD --preview > release-notes.md
+          fi
+          api="repos/$GITHUB_REPOSITORY/releases"
+          id=$(gh api --paginate "$api" --jq ".[] | select(.tag_name == \"$tag\") | .id")
+          if [[ -z "$id" ]]; then
+            id=$(gh api "$api" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="$title" -F draft=true -F body=@release-notes.md --jq .id)
+          else
+            test "$(gh api "$api/$id" --jq .draft)" = true
+            test "$(gh api "$api/$id" --jq .target_commitish)" = "$GITHUB_SHA"
+            gh api -X PATCH "$api/$id" -f name="$title" -F body=@release-notes.md --jq .id >/dev/null
+          fi
+          printf 'id=%s\nversion=%s\ntagged=%s\n' "$id" "$version" "$tagged" >> "$GITHUB_OUTPUT"
+          gh api "$api/$id" --jq .html_url >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: prepare
+    permissions:
+      contents: write
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            platform: ubuntu-22.04
+            args: "--bundles deb,appimage"
+          - name: windows-x86_64
+            platform: windows-latest
+            args: "--bundles nsis"
+          - name: macos-arm64
+            platform: macos-latest
+            args: "--bundles dmg --target aarch64-apple-darwin"
+          - name: macos-x86_64
+            platform: macos-latest
+            args: "--bundles dmg --target x86_64-apple-darwin"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            xdg-utils
+
+      - id: toolchain
+        name: Read pinned toolchain
+        shell: bash
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml 2>/dev/null | head -1)
+          echo "channel=${channel:-stable}" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install macOS Rust targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Build desktop app
+        if: runner.os != 'Windows'
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          BUILD_ARGS: ${{ matrix.args }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && needs.prepare.outputs.tagged == 'true' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            if [[ -z "$APPLE_CERTIFICATE" ]]; then
+              export APPLE_SIGNING_IDENTITY=-
+              unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            else
+              : "${APPLE_CERTIFICATE_PASSWORD:?}" "${APPLE_SIGNING_IDENTITY:?}" "${APPLE_ID:?}" "${APPLE_PASSWORD:?}" "${APPLE_TEAM_ID:?}"
+            fi
+          fi
+          read -r -a args <<< "$BUILD_ARGS"
+          ../../node_modules/.bin/tauri build --features app-runtime "${args[@]}" -- --locked
+
+      - name: Build Windows installers with native Perl for OpenSSL
+        if: runner.os == 'Windows'
+        working-directory: apps/desktop
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ needs.prepare.outputs.tagged == 'true' && secrets.WINDOWS_CERTIFICATE || '' }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ needs.prepare.outputs.tagged == 'true' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+        run: |
+          if (!(Test-Path 'C:\Strawberry\perl\bin\perl.exe')) {
+            choco install strawberryperl -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $env:PATH = "C:\Strawberry\perl\bin;$env:PATH"
+          perl -MLocale::Maketext::Simple -e "print qq(Perl OK)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $argsForSigning = @()
+          if ($env:WINDOWS_CERTIFICATE) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'mail-agent.pfx'
+            try {
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+              $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+              $cert = Import-PfxCertificate -FilePath $pfx -Password $password -CertStoreLocation Cert:\CurrentUser\My | Select-Object -First 1
+              $config = @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint; digestAlgorithm='sha256'; timestampUrl='http://timestamp.digicert.com'; tsp=$true}}} | ConvertTo-Json -Compress -Depth 5
+              $configPath = Join-Path $env:RUNNER_TEMP 'mail-agent-signing.json'
+              Set-Content -Path $configPath -Value $config -Encoding utf8
+              $argsForSigning = @('--config', $configPath)
+            } finally {
+              Remove-Item -Path $pfx -ErrorAction SilentlyContinue
+            }
+          }
+          & ..\..\node_modules\.bin\tauri.cmd build --features app-runtime --bundles nsis @argsForSigning -- --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify and stage installers
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.prepare.outputs.id }}
+          PLATFORM: ${{ matrix.name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          test "$(gh api "$api" --jq .draft)" = true
+          case "$PLATFORM" in
+            linux-*) formats="deb AppImage" ;;
+            windows-*) formats="exe" ;;
+            macos-*) formats="dmg" ;;
+          esac
+          mkdir -p dist
+          for ext in $formats; do
+            shopt -s nullglob
+            files=(apps/desktop/src-tauri/target/{,*/}release/bundle/*/*."$ext" target/{,*/}release/bundle/*/*."$ext")
+            if [[ ${#files[@]} != 1 ]]; then
+              echo "::error::Expected one $ext installer, found ${#files[@]}"
+              exit 1
+            fi
+            suffix=".$ext"
+            if [[ "$ext" == exe ]]; then suffix=-setup.exe; fi
+            name="MailAgent_${VERSION}_${GITHUB_SHA:0:12}_${PLATFORM}${suffix}"
+            cp "${files[0]}" "dist/$name"
+            bash tools/verify-installer.sh "dist/$name" "$PLATFORM" "$VERSION"
+            if [[ "$RUNNER_OS" == macOS ]]; then
+              digest=$(cd dist && shasum -a 256 "$name")
+            else
+              digest=$(cd dist && sha256sum "$name")
+            fi
+            printf '%s\n' "$digest" >> "dist/SHA256SUMS-$PLATFORM.txt"
+            gh api "$api/assets" --jq ".[] | select(.name == \"$name\") | .id" | while read -r old; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"
+            done
+            curl --fail-with-body --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Content-Type: application/octet-stream' --data-binary @"dist/$name" \
+              "https://uploads.github.com/$api/assets?name=$name" | jq -e --arg digest "sha256:${digest%% *}" '.digest == $digest'
+          done
+
+      # The release store is authoritative; Actions artifact quota may be exhausted.
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: installers-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 14
+          path: dist/*
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify the full installer set and update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.prepare.outputs.id }}
+          TAGGED: ${{ needs.prepare.outputs.tagged }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+        run: bash tools/finalize-release.sh
