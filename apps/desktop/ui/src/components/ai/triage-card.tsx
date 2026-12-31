@@ -122,6 +122,12 @@ export function TriageCard({
   const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
+    if (!busyAction) return;
+    const timer = window.setTimeout(() => setBusyAction(null), 600);
+    return () => window.clearTimeout(timer);
+  }, [busyAction]);
+
+  useEffect(() => {
     setCollapsed(triage.view ? !isFocusedView(triage.view) : false);
     setShowDetails(false);
   }, [conversationId]);
@@ -194,7 +200,6 @@ export function TriageCard({
     if (busyAction) return;
     // Guards against a double click starting two chats.
     setBusyAction(action.id);
-    window.setTimeout(() => setBusyAction((current) => (current === action.id ? null : current)), 600);
     setAgentOpen(true);
     askAgent({
       fresh: true,

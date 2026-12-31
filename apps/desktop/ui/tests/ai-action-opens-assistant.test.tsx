@@ -25,7 +25,9 @@ describe('a suggested AI action', () => {
       return real(op as never, input);
     }) as unknown as typeof client.mailCommand);
 
-    renderApp('#/mail/f-inbox');
+    const setTimer = vi.spyOn(window, 'setTimeout');
+    const clearTimer = vi.spyOn(window, 'clearTimeout');
+    const { unmount } = renderApp('#/mail/f-inbox');
     const list = await screen.findByRole('region', { name: 'Messages' });
     await userEvent.click((await within(list).findAllByRole('option'))[0]!);
     const card = await screen.findByRole('complementary', { name: 'AI summary' });
@@ -40,5 +42,10 @@ describe('a suggested AI action', () => {
     expect(sent[0]!.context?.items.map((item) => item.id)).toEqual([conversationId]);
     expect(await within(panel).findByText(sent[0]!.text)).toBeVisible();
     release();
+
+    // A timer left behind fires after the page is gone and fails the whole run.
+    const guard = setTimer.mock.results[setTimer.mock.calls.findIndex((call) => call[1] === 600)]!.value;
+    unmount();
+    expect(clearTimer).toHaveBeenCalledWith(guard);
   });
 });
