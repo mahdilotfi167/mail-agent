@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMockRuntime } from '@/api/mock';
 import { resetMockVoice, voiceApi } from '@/api/voice';
 import { AppProvider } from '@/app/app-context';
@@ -100,6 +100,23 @@ describe('voice input', () => {
     await user.click(screen.getByRole('button', { name: 'Finish dictating' }));
     expect(await within(container).findByText('Summarize my unread mail.', {}, { timeout: 5000 })).toBeVisible();
     expect(await composer()).toHaveValue('');
+  });
+
+  it('keeps the language choice out of the message box', async () => {
+    await installEnglish();
+    await voiceApi.install('fa');
+    mount();
+    await composer();
+    await screen.findByRole('button', { name: 'Dictate' });
+    expect(screen.queryByRole('combobox', { name: 'Voice language' })).not.toBeInTheDocument();
+  });
+
+  it('grows the message box with wrapped text', async () => {
+    const height = vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockReturnValue(72);
+    mount();
+    await userEvent.type(await composer(), 'one long line');
+    expect(await composer()).toHaveStyle({ height: '72px' });
+    height.mockRestore();
   });
 
   it('has no microphone when turned off', async () => {

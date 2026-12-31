@@ -429,7 +429,6 @@ function ModelPicker({
       loading={loading}
       disabled={disabled}
       placeholder={t('Choose a model')}
-      searchLabel={t('Search models')}
       emptyText={t(models.length === 0 ? 'No models yet.' : 'No models match.')}
     />
   );

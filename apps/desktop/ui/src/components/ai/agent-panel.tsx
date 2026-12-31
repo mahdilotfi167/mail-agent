@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -258,6 +258,13 @@ export function AgentPanel({ width, overlay = false, onClose }: { width?: number
       else toast(t(error.message), { tone: 'negative' });
     },
   });
+  // The message box grows with wrapped lines, not only with typed line breaks.
+  useLayoutEffect(() => {
+    const node = composerRef.current;
+    if (!node) return;
+    node.style.height = 'auto';
+    if (node.scrollHeight) node.style.height = `${node.scrollHeight}px`;
+  }, [text, width, dictation.phase, showHistory]);
   const voiceEnabled = settings.voiceButton !== false;
 
   // The shortcut starts a recording, and stops the one that is running.
@@ -679,7 +686,7 @@ export function AgentPanel({ width, overlay = false, onClose }: { width?: number
                       list?.focus({ preventScroll: true });
                     }
                   }}
-                  rows={Math.min(8, Math.max(1, text.split('\n').length))}
+                  rows={1}
                   placeholder={t('Ask about your mail…')}
                   className="max-h-40 min-h-8 resize-none border-0 bg-transparent px-1 py-1 text-sm"
                 />

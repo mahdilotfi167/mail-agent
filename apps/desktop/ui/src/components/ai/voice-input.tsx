@@ -6,7 +6,7 @@ import { installVoice, useVoiceModels, voiceLanguage, voiceLanguageName, type Di
 import { voiceApi } from '@/api/voice';
 import { Button } from '@/components/ui/button';
 import { ButtonRow } from '@/components/ui/button-row';
-import { Combobox, Select } from '@/components/ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 import { IconButton } from '@/components/ui/icon-button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
@@ -28,7 +28,6 @@ export function VoiceLanguagePicker({ className }: { className?: string }) {
         label: voiceLanguageName(item.code, ui),
         meta: item.installed ? t('Downloaded') : undefined,
       })).sort((a, b) => Number(Boolean(b.meta)) - Number(Boolean(a.meta)) || a.label.localeCompare(b.label, ui))}
-      searchLabel={t('Search languages')}
       display={voiceLanguageName(value, ui)}
       className={className}
     />
@@ -100,12 +99,11 @@ export function VoiceButton({ dictation, requested, onRequestHandled }: {
   onRequestHandled: () => void;
 }) {
   const { t, language: ui } = useI18n();
-  const { settings, setSettings } = useSettings();
+  const { settings } = useSettings();
   const { status } = useVoiceModels();
   const [open, setOpen] = useState(false);
   const code = voiceLanguage(settings.voiceLanguage, ui);
   const entry = status?.languages.find((item) => item.code === code);
-  const installed = status?.languages.filter((item) => item.installed) ?? [];
   const busy = dictation.phase !== 'idle';
 
   const press = () => {
@@ -125,16 +123,6 @@ export function VoiceButton({ dictation, requested, onRequestHandled }: {
   if (busy) return null;
   return (
     <>
-      {installed.length > 1 ? (
-        <Select
-          label={t('Voice language')}
-          value={code}
-          onChange={(next) => setSettings({ voiceLanguage: next })}
-          options={installed.map((item) => ({ value: item.code, label: voiceLanguageName(item.code, ui) }))}
-          display={code.toUpperCase()}
-          className="w-20"
-        />
-      ) : null}
       <Popover open={open} onOpenChange={(next) => { if (!next) setOpen(false); }}>
         <Tooltip content={t('Dictate')}>
           <PopoverTrigger asChild>
