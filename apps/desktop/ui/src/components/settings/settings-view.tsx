@@ -33,6 +33,7 @@ import { ProvidersSection } from '@/components/settings/providers/providers-sect
 import { CategoriesSection } from '@/components/settings/categories-section';
 import { RulesSection } from '@/components/settings/rules-section';
 import { NotesSection } from './notes-section';
+import { VoiceSettingsCard } from '@/components/settings/voice-settings-card';
 import { TriageSettingsCard } from '@/components/settings/triage-settings-card';
 import type { Settings } from '@/api/types';
 
@@ -270,6 +271,7 @@ export function SettingsView() {
                 onChange={(value) => update({ agentAutoApprove: value })}
               />
               <TriageSettingsCard />
+              <VoiceSettingsCard />
               <Toggle label={t('Summaries')} checked onChange={() => undefined} />
               <NotesSection />
             </div>

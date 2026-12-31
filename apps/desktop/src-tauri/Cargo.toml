@@ -22,8 +22,14 @@ url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync"] }
+cpal = "0.18"
+mail-agent-voice = { path = "../../../crates/voice" }
 mail-agent-app-runtime = { path = "../../../crates/app-runtime", optional = true }
 
 [features]
 default = ["app-runtime"]
 app-runtime = ["dep:mail-agent-app-runtime"]
+
+# Speech recognition is unusably slow without optimization.
+[profile.dev.package.tinyasr]
+opt-level = 3

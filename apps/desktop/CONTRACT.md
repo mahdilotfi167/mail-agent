@@ -47,6 +47,28 @@ rows carry `automatic: true`. Invitations and inbox rules always ask.
 `open_composer_window({ draftId? })`, `open_message_window({ accountId, messageId })`,
 `focus_approval_window()`. These are UI/window plumbing, not mail operations.
 
+### Voice input
+
+```ts
+invoke('voice_status') => { languages: { code, installed, downloadBytes }[], downloading: string|null }
+invoke('voice_install', { language })        // resolves when downloaded; rejects 'Cancelled'
+invoke('voice_cancel_install')
+invoke('voice_remove', { language })         // also removes languages sharing the model
+invoke('voice_start', { language, session }) // resolves once the microphone is open
+invoke('voice_finish') => { text }           // '' when nothing was said
+invoke('voice_cancel')
+```
+
+Main window only. These are shell commands, not `Runtime::dispatch` ops: capture
+(`cpal`) and recognition (`crates/voice`) are native, so audio never reaches the
+webview or the disk. Events on `mailagent://voice`:
+`{type:'progress', language, done, total}`,
+`{type:'level', session, level}` (0–1), `{type:'preview', session, text}`, and
+`{type:'limit'|'device-lost', session}`, after which the UI calls
+`voice_finish`. `session` is chosen by the UI and drops late events. A recording
+stops at 5 minutes. Settings keys: `voiceButton`, `voiceLanguage` (empty follows
+the UI language) and `voiceAutoSend`.
+
 ## Shared shapes (camelCase)
 
 ```ts

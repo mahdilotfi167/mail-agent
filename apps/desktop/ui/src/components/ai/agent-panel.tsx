@@ -34,6 +34,8 @@ import { onAgentRequest, takeAgentRequest, type AgentRequest } from '@/lib/agent
 import { ProviderChip } from '@/components/ai/provider-chip';
 import { ContextMeter } from '@/components/ai/tool-line';
 import { BannerStack } from '@/components/states/banners';
+import { VoiceButton, VoiceRecorder } from '@/components/ai/voice-input';
+import { onVoiceToggle, useDictation } from '@/lib/voice';
 import { NoteSuggestions } from '@/components/notes/note-suggestions';
 import {
   AgentContextTray,
@@ -235,6 +237,43 @@ export function AgentPanel({ width, overlay = false, onClose }: { width?: number
     document.addEventListener('mailagent:ask-selection', onSelection);
     return () => document.removeEventListener('mailagent:ask-selection', onSelection);
   }, []);
+
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [voiceRequested, setVoiceRequested] = useState(false);
+  const dictation = useDictation({
+    onText: (spoken) => {
+      const next = text.trim() ? `${text.trimEnd()} ${spoken}` : spoken;
+      if (settings.voiceAutoSend && !sending) {
+        setText('');
+        void sendRef.current(next);
+        return;
+      }
+      setText(next);
+      requestAnimationFrame(() => composerRef.current?.focus());
+    },
+    onError: (error) => {
+      if (error === 'no-speech') toast(t('No speech was heard.'));
+      else if (error === 'limit') toast(t('Recording stopped at the 5 minute limit.'));
+      else if (error === 'device-lost') toast(t('The microphone was disconnected.'), { tone: 'negative' });
+      else toast(t(error.message), { tone: 'negative' });
+    },
+  });
+  const voiceEnabled = settings.voiceButton !== false;
+
+  // The shortcut starts a recording, and stops the one that is running.
+  const dictationRef = useRef(dictation);
+  dictationRef.current = dictation;
+  useEffect(() => onVoiceToggle(() => {
+    setShowHistory(false);
+    if (dictationRef.current.phase === 'idle') setVoiceRequested(true);
+    else void dictationRef.current.finish();
+  }), []);
+
+  // The message box is gone in History, so nothing should keep recording.
+  const cancelDictation = dictation.cancel;
+  useEffect(() => {
+    if (showHistory || !voiceEnabled) cancelDictation();
+  }, [showHistory, voiceEnabled, thread?.id, cancelDictation]);
 
   const messageOpen = route.name === 'mail' && Boolean(route.conversationId);
   const provider = providers.data?.profiles.find((item) => item.selected) ?? providers.data?.profiles.find((item) => item.configured);
@@ -604,41 +643,56 @@ export function AgentPanel({ width, overlay = false, onClose }: { width?: number
               }}
             />
             <div className="relative rounded-xl border border-border-default-primary bg-surface-default-primary p-1.5 field-shell">
-              <Textarea
-                bare
-                value={text}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setText(value);
-                  const mention = value.match(/@([^\s@]*)$/);
-                  if (mention && mention.index !== undefined) {
-                    mentionStart.current = mention.index;
-                    setPickerQuery(mention[1] ?? '');
-                    setPickerOpen(true);
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    void send();
-                  } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                    const list = document.querySelector<HTMLElement>('[data-mail-list]');
-                    list?.focus({ preventScroll: true });
-                  }
-                }}
-                rows={Math.min(8, Math.max(1, text.split('\n').length))}
-                placeholder={t('Ask about your mail…')}
-                className="max-h-40 min-h-8 resize-none border-0 bg-transparent px-1 py-1 text-sm"
-              />
-              <div className="flex items-center justify-end gap-1">
-                {sending ? (
-                  <Button variant="ghost" size="sm" onClick={stop}><StopCircle className="size-4" /> {t('Stop')}</Button>
-                ) : (
-                  <Button variant="primary" size="icon" className="size-7 rounded-lg" disabled={!text.trim()} onClick={() => void send()} aria-label={t('Send')}><ArrowUp className="size-4" /></Button>
-                )}
-              </div>
+              {dictation.phase !== 'idle' ? (
+                <VoiceRecorder
+                  phase={dictation.phase}
+                  level={dictation.level}
+                  seconds={dictation.seconds}
+                  text={[text.trim(), dictation.preview].filter(Boolean).join(' ')}
+                  onDone={() => void dictation.finish()}
+                  onCancel={() => { dictation.cancel(); requestAnimationFrame(() => composerRef.current?.focus()); }}
+                />
+              ) : (
+              <>
+                <Textarea
+                  ref={composerRef}
+                  bare
+                  value={text}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setText(value);
+                    const mention = value.match(/@([^\s@]*)$/);
+                    if (mention && mention.index !== undefined) {
+                      mentionStart.current = mention.index;
+                      setPickerQuery(mention[1] ?? '');
+                      setPickerOpen(true);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void send();
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault();
+                      event.currentTarget.blur();
+                      const list = document.querySelector<HTMLElement>('[data-mail-list]');
+                      list?.focus({ preventScroll: true });
+                    }
+                  }}
+                  rows={Math.min(8, Math.max(1, text.split('\n').length))}
+                  placeholder={t('Ask about your mail…')}
+                  className="max-h-40 min-h-8 resize-none border-0 bg-transparent px-1 py-1 text-sm"
+                />
+                <div className="flex items-center justify-end gap-1">
+                  {voiceEnabled ? <VoiceButton dictation={dictation} requested={voiceRequested} onRequestHandled={() => setVoiceRequested(false)} /> : null}
+                  {sending ? (
+                    <Button variant="ghost" size="sm" onClick={stop}><StopCircle className="size-4" /> {t('Stop')}</Button>
+                  ) : (
+                    <Button variant="primary" size="icon" className="size-7 rounded-lg" disabled={!text.trim()} onClick={() => void send()} aria-label={t('Send')}><ArrowUp className="size-4" /></Button>
+                  )}
+                </div>
+              </>
+              )}
             </div>
             <div className="mt-1.5 flex items-center justify-between">
               <ContextMeter used={usedTokens} total={windowTokens} estimated={estimated} />

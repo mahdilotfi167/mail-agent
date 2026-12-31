@@ -1,5 +1,7 @@
 import { useApp } from '@/app/app-context';
 import { useAction } from '@/app/actions';
+import { useSettings } from '@/app/settings-context';
+import { requestVoiceToggle } from '@/lib/voice';
 import { navigate, useRoute } from '@/router';
 
 /** Global actions shared by the keyboard controller, the palette and the menus. */
@@ -17,6 +19,8 @@ export function GlobalActions() {
     dismissToast,
   } = useApp();
   const route = useRoute();
+
+  const { settings } = useSettings();
 
   useAction(
     'command-palette',
@@ -72,6 +76,17 @@ export function GlobalActions() {
       document.dispatchEvent(new Event('mailagent:add-context-shortcut'));
     },
     { when: ['agent'] },
+  );
+
+  useAction(
+    'voice-input',
+    () => {
+      if (settings.voiceButton === false) return false;
+      setAgentOpen(true);
+      requestVoiceToggle();
+      return true;
+    },
+    { when: ['global', 'list', 'reader', 'agent'] },
   );
 
   useAction(

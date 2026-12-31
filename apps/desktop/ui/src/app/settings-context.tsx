@@ -48,6 +48,9 @@ export const defaultSettings: Settings = {
   agentAutoContext: 'open-and-selected',
   triageModel: null,
   pinnedFolderIds: [],
+  voiceButton: true,
+  voiceLanguage: '',
+  voiceAutoSend: false,
 };
 
 function readInitialSettings(): Settings {

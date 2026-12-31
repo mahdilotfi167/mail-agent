@@ -47,10 +47,10 @@
       "nsis": { "installMode": "currentUser", "languages": ["English"] },
       "webviewInstallMode": { "type": "downloadBootstrapper" }
     },
-    "macOS": { "minimumSystemVersion": "11.0" },
+    "macOS": { "minimumSystemVersion": "11.0", "entitlements": "Entitlements.plist" },
     "linux": {
       "deb": {
-        "depends": []
+        "depends": ["libasound2t64 | libasound2"]
       }
     }
   }
