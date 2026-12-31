@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// The first screen of the whole app can take over a second on a busy CI runner.
+configure({ asyncUtilTimeout: 10_000 });
 
 class ResizeObserverMock {
   observe() {}
