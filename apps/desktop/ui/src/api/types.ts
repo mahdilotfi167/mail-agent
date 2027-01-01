@@ -478,6 +478,11 @@ export interface Settings {
   triageModel?: TriageModelConfig | null;
   /** Folders pinned to Favorites (MA-54); persisted server-side via settings. */
   pinnedFolderIds?: string[];
+  /** Show the microphone in the assistant's message box. */
+  voiceButton?: boolean;
+  /** Recognition language code; empty follows the interface language. */
+  voiceLanguage?: string;
+  voiceAutoSend?: boolean;
 }
 
 export interface TriageModelConfig {

@@ -80,11 +80,31 @@ describe('Select and Combobox', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Model' }));
     expect(await screen.findByText('Codex')).toBeVisible();
     expect(screen.getByText('Ollama')).toBeVisible();
-    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'lla' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'lla' } });
     expect(screen.getAllByRole('option')).toHaveLength(2);
     expect(screen.getByRole('option', { name: /llama/ })).toBeVisible();
     fireEvent.click(screen.getByRole('option', { name: 'Use lla' }));
     expect(onChange).toHaveBeenCalledWith('a|lla');
+  });
+
+  it('searches in the field itself and keeps only a listed choice', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    wrap(<Combobox label="Calendar" value="auto" onChange={onChange} options={options} />);
+    const field = screen.getByRole('combobox', { name: 'Calendar' });
+    expect(field).toHaveValue('Auto');
+    await user.click(field);
+    expect(document.querySelectorAll('input')).toHaveLength(1);
+    await user.keyboard('nothing like this');
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('Auto');
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard('jal');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('jalali');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('shows the placeholder when nothing is chosen', () => {

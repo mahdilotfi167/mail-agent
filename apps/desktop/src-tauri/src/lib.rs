@@ -8,9 +8,9 @@ mod notify;
 mod runtime;
 #[cfg(feature = "app-runtime")]
 mod sync_bridge;
+mod tray;
 #[cfg(feature = "app-runtime")]
 mod triage_bridge;
-mod tray;
 
 use tauri::Manager;
 
@@ -48,6 +48,13 @@ pub fn run() {
             commands::attachments::load_remote_images,
             commands::attachments::set_trusted_image_sender,
             commands::notifications::send_test_notification,
+            commands::voice::voice_status,
+            commands::voice::voice_install,
+            commands::voice::voice_cancel_install,
+            commands::voice::voice_remove,
+            commands::voice::voice_start,
+            commands::voice::voice_finish,
+            commands::voice::voice_cancel,
         ])
         .setup(|app| {
             commands::attachments::cleanup_open_dir();
@@ -55,8 +62,9 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .unwrap_or_else(|_| std::path::PathBuf::from("."));
-            let runtime = runtime::RuntimeState::open(data_dir)
+            let runtime = runtime::RuntimeState::open(data_dir.clone())
                 .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
+            app.manage(commands::voice::VoiceState::new(&data_dir));
             let restore = runtime.clone();
             app.manage(runtime);
             #[cfg(feature = "app-runtime")]

@@ -84,7 +84,7 @@ describe('Codex provider', () => {
     const picker = await screen.findByRole('combobox', { name: 'Model' });
     await waitFor(() => expect(picker).toBeEnabled());
     fireEvent.click(picker);
-    fireEvent.change(await screen.findByLabelText('Search models'), { target: { value: 'mini' } });
+    fireEvent.change(picker, { target: { value: 'mini' } });
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option', { name: /Test Codex Mini/ })).toBeVisible();
   });

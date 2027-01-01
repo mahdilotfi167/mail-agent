@@ -99,6 +99,19 @@ cloud-provider setup. Enable this only for a trusted local server and model;
 the app cannot control what that separate process does with requests. Mock
 Exchange continues to use the deterministic assistant fixture.
 
+### Voice input (optional)
+
+The microphone button in the assistant's message box (`Ctrl`/`⌘`+`Shift`+`M`)
+dictates a message. Nothing is downloaded until you choose **Download** for a
+language: one of Telegram's [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
+models (30–40 MB) plus a 2 MB voice detector, from Hugging Face, pinned to one
+revision and checked by SHA-256. Recognition runs on this computer; audio is not
+saved or sent anywhere. Turn the button off or remove models in
+**Settings → Agent → Voice input**.
+
+Building on Linux needs the ALSA headers (`libasound2-dev`). In the browser demo
+voice input is scripted and records nothing.
+
 ### Native smoke prerequisites
 
 The runtime uses the OS trust store and keyring. On Linux, native smoke needs a

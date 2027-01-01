@@ -38,7 +38,7 @@ describe('triage model field', () => {
     expect(await screen.findByRole('combobox', { name: 'Triage model' })).toBeVisible();
     expect(screen.queryByLabelText('Triage provider')).toBeNull();
     expect(document.querySelector('select, datalist, input[type="number"], input[type="radio"]')).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Triage model' })).toHaveTextContent('None · Triage is off');
+    expect((screen.getByRole('combobox', { name: 'Triage model' }) as HTMLInputElement).value).toContain('None · Triage is off');
     expect(screen.getByText('Triage is off. Choose a model to turn it on.')).toBeVisible();
   });
 
@@ -58,14 +58,14 @@ describe('triage model field', () => {
       const status = await mailCommand('triage_status', {});
       expect(status.state).not.toBe('off');
     });
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Triage model' })).toHaveTextContent('GPT-4o mini'));
+    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Triage model' }) as HTMLInputElement).value).toContain('GPT-4o mini'));
   });
 
   it('turns triage off when None is chosen', async () => {
     await mailCommand('triage_set_model', { provider: 'openrouter', model: 'openai/gpt-4o-mini', consentHost: 'openrouter.ai' });
     renderCard();
     const field = await screen.findByRole('combobox', { name: 'Triage model' });
-    await waitFor(() => expect(field.textContent).not.toMatch(/None/));
+    await waitFor(() => expect((field as HTMLInputElement).value).not.toMatch(/None/));
     fireEvent.click(field);
     fireEvent.click(await screen.findByRole('option', { name: /None · Triage is off/ }));
     await waitFor(async () => expect((await mailCommand('triage_status', {})).state).toBe('off'));
@@ -74,7 +74,7 @@ describe('triage model field', () => {
   it('offers a typed model id on each provider when the catalog lacks it', async () => {
     renderCard();
     fireEvent.click(await screen.findByRole('combobox', { name: 'Triage model' }));
-    fireEvent.change(await screen.findByLabelText('Search models'), { target: { value: 'my-private-model' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Triage model' }), { target: { value: 'my-private-model' } });
     expect(await screen.findByRole('option', { name: /Use .*my-private-model.* on .*OpenRouter/ })).toBeVisible();
   });
 

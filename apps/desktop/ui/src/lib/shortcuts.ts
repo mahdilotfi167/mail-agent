@@ -44,6 +44,7 @@ export const shortcuts: Shortcut[] = [
   { id: 'mark-done', labelKey: 'Mark as done', keys: ['KeyD'], group: 'Actions', context: ['list', 'reader'] },
   { id: 'change-label', labelKey: 'Change label', keys: ['Shift+KeyL'], group: 'Actions', context: ['list', 'reader'] },
   { id: 'agent-add-context', labelKey: 'Add context', keys: ['Mod+Shift+KeyK'], group: 'Actions', context: ['agent'] },
+  { id: 'voice-input', labelKey: 'Dictate to the assistant', keys: ['Mod+Shift+KeyM'], group: 'Actions', context: ['list', 'reader', 'agent', 'global'] },
   { id: 'new-message', labelKey: 'New message', keys: ['Mod+KeyN', 'KeyC'], outlookKeys: ['Mod+KeyN'], group: 'Actions', context: ['list', 'reader', 'global'] },
 
   { id: 'command-palette', labelKey: 'Command palette', keys: ['Mod+KeyK'], group: 'Actions', context: ['global'] },

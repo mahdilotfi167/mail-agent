@@ -342,7 +342,6 @@ export function TriageSettingsCard() {
           custom={customChoices}
           loading={loadingModels}
           placeholder={t('None · Triage is off')}
-          searchLabel={t('Search models')}
           emptyText={configured.length === 0 ? t('Set up a provider first.') : t('No models match.')}
           display={configuredModel ? undefined : t('None · Triage is off')}
         />

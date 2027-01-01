@@ -22,6 +22,9 @@ pub(crate) fn defaults() -> Value {
         "agentAutoContext": "open-and-selected",
         "agentAutoApprove": false,
         "agentLearnFromEdits": true,
+        "voiceButton": true,
+        "voiceLanguage": "",
+        "voiceAutoSend": false,
         // Runtime-owned sync preferences. The UI may override the cadence later.
         "syncPaused": false,
         "syncInboxSeconds": 30,
@@ -124,6 +127,8 @@ pub(crate) fn apply(settings: &mut Value, patch: Value) -> Result<(), String> {
                 | "richMailInDark"
                 | "agentAutoApprove"
                 | "agentLearnFromEdits"
+                | "voiceButton"
+                | "voiceAutoSend"
         ) {
             if !value.is_boolean() {
                 return Err("Invalid setting value".into());
@@ -161,6 +166,14 @@ pub(crate) fn apply(settings: &mut Value, patch: Value) -> Result<(), String> {
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || "/_+-".contains(c))
             {
+                return Err("Invalid setting value".into());
+            }
+            next[field.as_str()] = json!(value);
+            continue;
+        }
+        if field == "voiceLanguage" {
+            let value = value.as_str().ok_or("Invalid setting value")?;
+            if value.len() > 16 || !value.chars().all(|c| c.is_ascii_alphabetic() || c == '-') {
                 return Err("Invalid setting value".into());
             }
             next[field.as_str()] = json!(value);
@@ -256,6 +269,24 @@ mod tests {
         save(reload.path(), &settings);
         assert_eq!(load(reload.path())["triageDailyCap"], 2000);
         let _ = &mut reload;
+    }
+
+    #[test]
+    fn voice_settings_validate() {
+        let mut settings = defaults();
+        apply(
+            &mut settings,
+            json!({"voiceButton": false, "voiceLanguage": "ku-Sorani", "voiceAutoSend": true}),
+        )
+        .unwrap();
+        for invalid in [
+            json!({"voiceButton": "no"}),
+            json!({"voiceAutoSend": 1}),
+            json!({"voiceLanguage": "../fa"}),
+            json!({"voiceLanguage": "a".repeat(17)}),
+        ] {
+            assert!(apply(&mut settings, invalid).is_err());
+        }
     }
 
     #[test]

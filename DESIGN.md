@@ -280,7 +280,7 @@ Feature code never picks its own widget or styles a control's look. Every contro
 |---|---|---|
 | One of a few short options (≤ 5), all visible | `SegmentedControl` | hand-made `aria-pressed` button groups |
 | One of a short fixed list, dropdown | `Select` | `<select>` |
-| One of many, searchable, or with custom values (models, folders) | `Combobox` (`custom` adds typed values) | `<datalist>`, `<input list>` |
+| One of many, searchable, or with custom values (models, folders) | `Combobox` (the field is the search box; `custom` adds typed values) | `<datalist>`, `<input list>` |
 | A whole number in a range | `NumberField` | `<input type="number">` |
 | One of 2–4 options with explanations | `RadioGroup` + `RadioItem` | `<input type="radio">` |
 | On/off that applies at once | `Switch` | `<input type="checkbox">` |
@@ -558,6 +558,7 @@ Inline replies open at the bottom of the conversation with the same layout minus
 - **Header:** title, `ModelPicker` (shows provider and model, with the privacy mode icon), **New chat** (⌘⇧N in the panel), **History** (opens a list of past chats with search, grouped by date, each with Rename/Delete).
 - **Thread:** follows §6.3. Streaming text uses `aria-live="polite"` with the "complete message" being announced when finished, not every token.
 - **Composer:** an auto-growing textarea (1–8 lines), Enter to send, ⇧Enter for a new line, a **Stop** button while streaming. Above it sits `AgentContextTray`: 24 px chips with kind icons, `<bdi>` labels and 24 × 24 remove buttons. Auto chips ("This email" or "{n} selected", dashed border) update live and can be pinned; manual chips have a solid border. Removal of an auto chip sticks for the current selection. An unchanged conversation already attached in this chat shows muted as "In chat" and is not attached again. More than 5 selected conversations attach as an index ("{n} selected · titles only"). A ＋ button, typing `@`, or dropping message rows on the panel opens the `ContextPicker` (Mail 5, People 5, Events 5) or adds chips. The tray shows 3 chips then "+N", enforces at most 8 items, and unavailable items are struck through and skipped on send. Nothing is sent until Send; sent chips freeze read-only above the user message.
+- **Voice input:** an optional mic `IconButton` beside Send (Ctrl/⌘⇧M). Without a model it opens a popover with the language, the size and a **Download** button; nothing downloads by itself. While recording, the textarea is replaced in place by the live text, a level meter, the elapsed time, **Discard** (Esc) and **Finish** (Enter). The result is added to the draft for review unless **Send when I finish speaking** is on. The language is chosen in Settings, or in the popover before a model is downloaded.
 - **Footer line:** the `ContextMeter` and the `ProviderChip`.
 - **Empty state:** the 64 px AI disc (`surface-ai-secondary` with a `content-ai-primary` Sparkles icon), "Ask about your mail", and suggestion chips that change with context:
   - A selection is attached: Compare these, Summarize these, Which of these need a reply?.

@@ -65,6 +65,7 @@ Start with the [mock Exchange server](tools/mock-exchange/README.md) for integra
 ### Where your mail goes
 
 - **Model choice matters.** A cloud provider receives your chat and any mail the assistant reads. Enabling triage also sends conversations in the background. Choose a local model to keep inference on your machine.
+- **Voice input is optional.** Dictation downloads a speech model only when you ask, then runs on your machine. The transcribed text goes to your chosen model like anything you type.
 - **Local storage.** The desktop app encrypts the local mail store and keeps credentials in the system keychain.
 - **Approvals.** Rust checks assistant approvals. Read each request carefully, especially calendar events that can send invitations to attendees. Treating email as untrusted input reduces the risk of prompt injection but cannot eliminate it.
 

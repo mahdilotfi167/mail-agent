@@ -33,6 +33,7 @@ import { ProvidersSection } from '@/components/settings/providers/providers-sect
 import { CategoriesSection } from '@/components/settings/categories-section';
 import { RulesSection } from '@/components/settings/rules-section';
 import { NotesSection } from './notes-section';
+import { VoiceSettingsCard } from '@/components/settings/voice-settings-card';
 import { TriageSettingsCard } from '@/components/settings/triage-settings-card';
 import type { Settings } from '@/api/types';
 
@@ -162,7 +163,7 @@ export function SettingsView() {
                 <Select label={t('Calendar')} value={settings.calendar} onChange={(value) => update({ calendar: value as Settings['calendar'] })} options={[{ value: 'auto', label: t('Auto') }, { value: 'jalali', label: t('Jalali') }, { value: 'gregorian', label: t('Gregorian') }]} />
               </Field>
               <Field label={t('Time zone')}>
-                <Combobox label={t('Time zone')} value={settings.timeZone ?? 'auto'} onChange={(value) => update({ timeZone: value })} options={timeZoneOptions(t)} searchLabel={t('Search')} />
+                <Combobox label={t('Time zone')} value={settings.timeZone ?? 'auto'} onChange={(value) => update({ timeZone: value })} options={timeZoneOptions(t)} />
               </Field>
               <Field label={t('Digits')}>
                 <Select label={t('Digits')} value={settings.digits} onChange={(value) => update({ digits: value as Settings['digits'] })} options={[{ value: 'auto', label: t('Auto') }, { value: 'persian', label: t('Persian') }, { value: 'latin', label: t('English') }]} />
@@ -270,6 +271,7 @@ export function SettingsView() {
                 onChange={(value) => update({ agentAutoApprove: value })}
               />
               <TriageSettingsCard />
+              <VoiceSettingsCard />
               <Toggle label={t('Summaries')} checked onChange={() => undefined} />
               <NotesSection />
             </div>

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/app-runtime", "crates/ews", "crates/store", "crates/sanitize", "crates/secrets", "crates/agent-api", "crates/agent", "crates/agent-engine-native", "crates/agent-conformance", "crates/llm", "crates/mail-intel", "tools/mock-exchange"]
-exclude = ["tools/spike-ntlm", "tools/spike-render", "tools/spike-storage", "apps/desktop/src-tauri"]
+members = ["crates/core", "crates/app-runtime", "crates/ews", "crates/store", "crates/sanitize", "crates/secrets", "crates/agent-api", "crates/agent", "crates/agent-engine-native", "crates/agent-conformance", "crates/llm", "crates/mail-intel", "crates/voice", "tools/mock-exchange"]
+exclude = ["third_party/tinyasr", "tools/spike-ntlm", "tools/spike-render", "tools/spike-storage", "apps/desktop/src-tauri"]
 
 [workspace.package]
 edition = "2024"
@@ -12,3 +12,7 @@ unsafe_code = "deny"
 
 [profile.dev]
 debug = "line-tables-only"
+
+# Speech recognition is unusably slow without optimization.
+[profile.dev.package.tinyasr]
+opt-level = 3

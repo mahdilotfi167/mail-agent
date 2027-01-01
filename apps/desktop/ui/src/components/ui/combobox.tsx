@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Check, ChevronDown, Search } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/i18n/i18n';
 import { cn } from '@/lib/utils';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export interface ComboOption {
   value: string;
@@ -21,18 +22,17 @@ export interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
   options: ComboOption[];
-  /** The accessible name of the trigger. */
+  /** The accessible name of the control. */
   label: string;
   placeholder?: string;
-  /** Show a search box. Without it the control is a plain select. */
+  /** Let the user type in the field to filter. Without it the control is a plain select. */
   searchable?: boolean;
-  searchLabel?: string;
   /** Extra choices built from the typed text (for example, a model id the catalog lacks). */
   custom?: (text: string) => ComboOption[];
   emptyText?: string;
   loading?: boolean;
   disabled?: boolean;
-  /** Replaces the text shown on the trigger. */
+  /** Replaces the text shown in the field; a searchable control takes only a string. */
   display?: ReactNode;
   id?: string;
   className?: string;
@@ -51,7 +51,6 @@ export function Combobox({
   label,
   placeholder,
   searchable = true,
-  searchLabel,
   custom,
   emptyText,
   loading = false,
@@ -65,7 +64,8 @@ export function Combobox({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const needle = query.trim().toLowerCase();
@@ -79,6 +79,9 @@ export function Combobox({
   }, [options, needle, query, custom]);
 
   const current = options.find((option) => option.value === value);
+  const chosen = (typeof display === 'string' ? display : current?.label) ?? value;
+  const optionId = (index: number) => `${id ?? label}-opt-${index}`;
+  const listId = `${id ?? label}-list`;
   const shownLabel = display ?? current?.label ?? (value || (loading ? t('Loading…') : placeholder ?? t('Choose')));
 
   useEffect(() => {
@@ -93,10 +96,15 @@ export function Combobox({
     if (open) listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [open, active]);
 
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) setQuery('');
+  };
+
   const pick = (option: ComboOption | undefined) => {
     if (!option || option.disabled) return;
     onChange(option.value);
-    setOpen(false);
+    change(false);
   };
 
   const move = (step: 1 | -1) => {
@@ -110,6 +118,19 @@ export function Combobox({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (searchable) {
+      if (event.nativeEvent.isComposing) return;
+      if (event.key === 'Tab') return change(false);
+      if (!open) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter') {
+          event.preventDefault();
+          change(true);
+        }
+        return;
+      }
+      // Home and End move the caret in the field.
+      if (event.key === 'Home' || event.key === 'End') return;
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       move(1);
@@ -131,7 +152,40 @@ export function Combobox({
   let lastGroup: string | undefined;
 
   return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(''); }}>
+    <Popover open={open} onOpenChange={change}>
+      {searchable ? (
+        <PopoverAnchor asChild>
+          <div ref={anchorRef} className={cn('relative min-w-0', className)}>
+            <Input
+              ref={inputRef}
+              id={id}
+              type="text"
+              role="combobox"
+              aria-label={label}
+              aria-expanded={open}
+              aria-haspopup="listbox"
+              aria-controls={open ? listId : undefined}
+              aria-activedescendant={open && shown[active] ? optionId(active) : undefined}
+              disabled={disabled}
+              value={open ? query : chosen}
+              placeholder={(open && chosen) || (loading ? t('Loading…') : placeholder ?? t('Choose'))}
+              title={chosen || undefined}
+              autoComplete="off"
+              className="truncate pe-9 text-sm"
+              onClick={() => change(true)}
+              onFocus={(event) => event.currentTarget.select()}
+              onChange={(event) => {
+                const text = event.target.value;
+                // Typing into the closed field starts a new search.
+                setQuery(!open && text.startsWith(chosen) ? text.slice(chosen.length) : text);
+                setOpen(true);
+              }}
+              onKeyDown={onKeyDown}
+            />
+            <ChevronDown className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-content-default-secondary" aria-hidden="true" />
+          </div>
+        </PopoverAnchor>
+      ) : (
       <PopoverTrigger asChild>
         <button
           id={id}
@@ -153,36 +207,28 @@ export function Combobox({
           <ChevronDown className="size-4 shrink-0 text-content-default-secondary" aria-hidden="true" />
         </button>
       </PopoverTrigger>
+      )}
       <PopoverContent
         align="start"
         className={cn('w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5', contentClassName)}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          (searchable ? searchRef.current : listRef.current)?.focus();
+          (searchable ? inputRef.current : listRef.current)?.focus();
         }}
-        onKeyDown={onKeyDown}
+        onCloseAutoFocus={searchable ? (event) => event.preventDefault() : undefined}
+        // The field is outside the list but part of the control.
+        onInteractOutside={(event) => {
+          if (anchorRef.current?.contains(event.target as Node)) event.preventDefault();
+        }}
+        onKeyDown={searchable ? undefined : onKeyDown}
       >
-        {searchable ? (
-          <div className="relative mb-1">
-            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-content-default-tertiary" aria-hidden="true" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={searchLabel ?? t('Search')}
-              aria-label={searchLabel ?? t('Search')}
-              autoComplete="off"
-              dir="auto"
-              className="h-8 w-full rounded-lg border border-border-default-primary bg-surface-default-primary ps-8 pe-2 text-sm text-content-default-primary placeholder:text-content-default-tertiary"
-            />
-          </div>
-        ) : null}
         <div
           ref={listRef}
+          id={listId}
           role="listbox"
           tabIndex={-1}
           aria-label={label}
-          aria-activedescendant={shown[active] ? `${id ?? label}-opt-${active}` : undefined}
+          aria-activedescendant={!searchable && shown[active] ? optionId(active) : undefined}
           className="max-h-60 overflow-y-auto outline-none"
         >
           {shown.length === 0 ? (
@@ -198,7 +244,7 @@ export function Combobox({
                   <div className="px-2 pb-0.5 pt-1.5 text-2xs font-medium text-content-default-secondary" role="presentation">{heading}</div>
                 ) : null}
                 <button
-                  id={`${id ?? label}-opt-${index}`}
+                  id={optionId(index)}
                   type="button"
                   role="option"
                   aria-selected={selected}
@@ -206,6 +252,8 @@ export function Combobox({
                   data-active={index === active ? 'true' : undefined}
                   title={option.label}
                   onMouseMove={() => { if (index !== active && !option.disabled) setActive(index); }}
+                  // Keeps the caret in the field.
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(option)}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm disabled:opacity-40',

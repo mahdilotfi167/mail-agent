@@ -1,0 +1,18 @@
+[package]
+name = "mail-agent-voice"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+flate2 = "1"
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-native-roots", "system-proxy"] }
+sha2 = "0.10"
+tinyasr = { path = "../../third_party/tinyasr" }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }

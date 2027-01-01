@@ -15,7 +15,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       build-essential pkg-config ca-certificates curl git file \
       libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-      librsvg2-dev libssl-dev libsoup-3.0-dev \
+      librsvg2-dev libssl-dev libsoup-3.0-dev libasound2-dev \
       xvfb dbus-x11 dbus gnome-keyring webkit2gtk-driver \
       desktop-file-utils \
   && rm -rf /var/lib/apt/lists/*

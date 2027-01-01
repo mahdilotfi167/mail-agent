@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/misc';
 import { AiBlock } from '@/components/ai/ai-block';
 import { ToolLine } from '@/components/ai/tool-line';
+import { ModelDownload, VoiceRecorder } from '@/components/ai/voice-input';
 import { AttachmentTile } from '@/components/mail/attachment-tile';
 import { attachments, agentMessages, pendingApproval } from '@/api/mock-data';
 import { ApprovalCard } from '@/components/approval/approval-card';
@@ -168,6 +169,20 @@ export function GalleryView() {
             <NoteWarning />
             <NoteSuggestionCard suggestion={{ id: 'g', subject: 'RE: Q4 budget review', written: '', sent: '', changes: [{ key: 'composer', new: 'No greeting', reason: '' }] }} onReview={() => {}} />
             <NoteButton noteKey="sara@example.test" title="Sara Ahmadi" />
+          </div>
+        </Section>
+
+        <Section title="Voice input">
+          <div className="grid max-w-sm gap-4">
+            <ModelDownload bytes={37_800_000} onDownload={() => undefined} onCancel={() => undefined} />
+            <ModelDownload bytes={37_800_000} progress={{ done: 12, total: 37 }} onDownload={() => undefined} onCancel={() => undefined} />
+            <ModelDownload bytes={37_800_000} error="The download was damaged. Try again." onDownload={() => undefined} onCancel={() => undefined} />
+            <ModelDownload bytes={37_800_000} busy onDownload={() => undefined} onCancel={() => undefined} />
+            {(['starting', 'listening', 'transcribing'] as const).map((phase) => (
+              <div key={phase} className="rounded-xl border border-border-default-primary p-1.5">
+                <VoiceRecorder phase={phase} level={0.3} seconds={7} text={phase === 'starting' ? '' : 'Summarize my unread mail'} onDone={() => undefined} onCancel={() => undefined} />
+              </div>
+            ))}
           </div>
         </Section>
 
